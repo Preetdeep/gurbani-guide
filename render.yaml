@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: gurbani-guide
+    runtime: node
+    plan: free
+    buildCommand: cd backend && npm run setup
+    startCommand: cd backend && npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: OPENAI_API_KEY
+        sync: false

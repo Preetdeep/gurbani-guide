@@ -1,53 +1,48 @@
+require('dotenv').config({ path: require('path').resolve(__dirname, '../.env') });
+const path = require('path');
 const express = require('express');
-const cors = require('cors');
 const helmet = require('helmet');
-const morgan = require('morgan');
-require('dotenv').config();
+const store = require('./sggs/store');
+const { answer } = require('./answer');
+const llm = require('./llm');
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+app.use(helmet({ contentSecurityPolicy: { directives: { 'script-src': ["'self'"] } } }));
+app.use(express.json({ limit: '20kb' }));
+app.use(express.static(path.join(__dirname, '../web')));
 
-// Middleware
-app.use(helmet());
-app.use(cors());
-app.use(morgan('combined'));
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true }));
-
-// Health check endpoint
 app.get('/health', (req, res) => {
-  res.status(200).json({ 
-    status: 'healthy', 
-    timestamp: new Date().toISOString(),
-    service: 'gurbani-guide-api'
-  });
+  let data = null;
+  try { data = store.meta(); } catch (e) { data = { error: e.message }; }
+  res.json({ status: 'ok', data, explanations: llm.enabled() });
 });
 
-// API routes
-app.use('/api/v1/chat', require('./api/chat'));
-app.use('/api/v1/gurbani', require('./api/gurbani'));
-app.use('/api/v1/search', require('./api/search'));
+app.post('/api/ask', async (req, res, next) => {
+  try { res.json(await answer(req.body && req.body.question)); } catch (e) { next(e); }
+});
 
-// WhatsApp webhook
-app.use('/webhook/whatsapp', require('./whatsapp/webhook'));
+app.get('/api/shabad/:id', (req, res) => {
+  const lines = store.getShabad(req.params.id);
+  if (!lines.length) return res.status(404).json({ error: 'Shabad not found' });
+  return res.json({ shabadId: req.params.id, lines });
+});
 
-// Error handling middleware
+app.get('/api/ang/:n', (req, res) => {
+  const n = Number(req.params.n);
+  if (!Number.isInteger(n) || n < 1 || n > 1430) return res.status(400).json({ error: 'Ang must be 1 to 1430' });
+  return res.json({ ang: n, lines: store.getAng(n) });
+});
+
+// eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(500).json({ 
-    error: 'Something went wrong!',
-    message: process.env.NODE_ENV === 'development' ? err.message : 'Internal server error'
-  });
+  console.error(err);
+  res.status(500).json({ error: err.message.includes('not found at') ? err.message : 'Something went wrong' });
 });
 
-// 404 handler
-app.use('*', (req, res) => {
-  res.status(404).json({ error: 'Route not found' });
-});
-
-app.listen(PORT, () => {
-  console.log(`🚀 Gurbani Guide API running on port ${PORT}`);
-  console.log(`📱 Environment: ${process.env.NODE_ENV}`);
-});
+if (require.main === module) {
+  store.meta(); // fail fast if the database has not been built
+  const PORT = process.env.PORT || 3000;
+  app.listen(PORT, () => console.log(`Gurbani Guide running at http://localhost:${PORT}`));
+}
 
 module.exports = app;
