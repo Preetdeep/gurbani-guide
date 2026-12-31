@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gurbani Guide</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gurmukhi:wght@400;600&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Gurbani Guide</h1>
+    <p class="sub">Ask a question. Every line shown is quoted exactly from Sri Guru Granth Sahib Ji, with its ang.</p>
+  </header>
+  <main id="log" aria-live="polite"></main>
+  <form id="ask">
+    <input id="q" autocomplete="off" placeholder="e.g. How do I deal with anger?  or type Gurmukhi: ਹਉਮੈ ਦੀਰਘ ਰੋਗੁ" required>
+    <button type="submit">Ask</button>
+  </form>
+  <footer>
+    Scripture and translations from the <a href="https://github.com/shabados/database">Shabad OS database</a>.
+    English translation: Dr. Sant Singh Khalsa. Punjabi teeka: Prof. Sahib Singh.
+    Explanations, where shown, are machine-written summaries of the translations, not authoritative interpretation.
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>
